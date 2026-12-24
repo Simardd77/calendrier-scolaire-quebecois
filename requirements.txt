@@ -22,6 +22,10 @@ icalendar>=5.0.11
 # --- Outillage de test et de qualite -----------------------------------------
 # Fournit pytest, Home Assistant et ses fixtures de test.
 pytest-homeassistant-custom-component
+# habluetooth 10 a retire recover_adapter, que le plugin ci-dessus remplace
+# encore dans ses fixtures: tous les tests echouent a la mise en place.
+# A lever quand le plugin suivra habluetooth 10.
+habluetooth<10
 
 pytest-cov
 
