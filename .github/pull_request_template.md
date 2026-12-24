@@ -3,7 +3,8 @@ Les commentaires de ce gabarit n'apparaissent pas dans la PR publiée. Supprimez
 les sections qui ne s'appliquent pas, mais gardez l'ordre des autres.
 
 BRANCHE CIBLE
-  Visez `main`, la seule branche longue. Chaque fusion y publie une beta.
+  Visez `main`, la seule branche longue. Seule la fusion d'une branche feat/
+  ou fix/ y publie une beta.
 
 TITRE DE LA PR
   Même forme que les commits : préfixe anglais, description en français.
@@ -12,9 +13,9 @@ TITRE DE LA PR
 
 MESSAGES DE COMMIT
   Le changelog d'une release est généré à partir des messages de commit. Les
-  fusions « Merge pull request #N » et « chore: bump version to X » en sont
-  exclues. C'est donc CHAQUE commit de la PR qui apparaît dans le changelog, tel
-  quel.
+  fusions « Merge pull request #N » et les montées de version (« chore: bump
+  version to X » ou « bump: … ») en sont exclues. C'est donc CHAQUE autre
+  commit de la PR qui apparaît dans le changelog, tel quel.
 
   Le préfixe, en anglais, classe le commit dans une section :
 
@@ -22,7 +23,7 @@ MESSAGES DE COMMIT
     fix:                                               🐛 Corrections
     docs:                                              📝 Documentation
     ci:                                                📦 Intégration continue
-    chore: refactor: style: perf: test:                🧹 Maintenance
+    chore: build: refactor: style: perf: test:         🧹 Maintenance
     (tout autre préfixe)                               📌 Autres
 
   La description, après le « : », s'écrit en français. Elle est publiée telle

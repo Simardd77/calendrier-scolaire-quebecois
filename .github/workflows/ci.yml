@@ -60,30 +60,40 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  schedule:
+    - cron: "0 9 * * 1" # lundi 09:00 UTC, validation seule
   workflow_dispatch:
 # Une execution a la fois par branche. Deux fusions rapprochees lanceraient deux
 # publications concurrentes, qui liraient les memes tags et calculeraient le meme
 # numero de beta. L'annulation en vol est desactivee: interrompre une publication
 # a mi-chemin laisserait un tag sans release.
+permissions:
+  contents: read
+
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: false
+  group: ci-${{ github.ref }}-${{ github.event_name == 'schedule' && 'schedule' || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   validate:
     name: Validate
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.14"
+          cache: pip
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+
+      - name: Lint the workflows
+        run: actionlint
 
       - name: Lint with flake8
         run: |
@@ -102,8 +112,9 @@ jobs:
   hacs:
     name: HACS Validation
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: HACS validation
         uses: hacs/action@main
         with:
@@ -112,8 +123,9 @@ jobs:
   hassfest:
     name: Hassfest
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Hassfest validation
         uses: home-assistant/actions/hassfest@master
 
@@ -123,6 +135,7 @@ jobs:
   scope:
     name: Release scope
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     permissions:
       contents: read
@@ -149,7 +162,7 @@ jobs:
           BRANCHES=$(gh api "repos/${REPO}/commits/${SHA}/pulls" \
                      --jq '.[].head.ref')
           echo "Branche(s) fusionnee(s): ${BRANCHES:-aucune}"
-          if printf '%s\n' "${BRANCHES}" | grep -Eq '^(feat|fix)/'; then
+          if grep -Eq '^(feat|fix)/' <<<"${BRANCHES}"; then
             echo "publish=true" >> "$GITHUB_OUTPUT"
           else
             echo "Ni feat/ ni fix/: aucune beta."
@@ -159,6 +172,7 @@ jobs:
   release:
     name: Create GitHub Release
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # La publication attend les trois controles. C'est tout l'objet de la
     # consolidation dans ce fichier.
     needs: [validate, hacs, hassfest, scope]
@@ -177,7 +191,7 @@ jobs:
       cancel-in-progress: false
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -192,7 +206,7 @@ jobs:
           BASE=$(python3 -c \
             "import json; print(json.load(open('${MANIFEST}'))['version'])")
 
-          if ! printf '%s' "${BASE}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+          if [[ ! "${BASE}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::La version du manifeste doit etre X.Y.Z, lue: ${BASE}"
             exit 1
           fi
@@ -216,7 +230,7 @@ jobs:
 
             PRERELEASE=false
             PREV=$(git tag --list 'v*' --sort=-version:refname \
-                   | grep -v -- '-' | head -1 || true)
+                   | grep -v -- '-' | sed -n '1p' || true)
           else
             # Numero de beta deduit des tags existants pour cette version de
             # base, trie numeriquement: beta.10 doit suivre beta.9.
@@ -232,13 +246,17 @@ jobs:
             VERSION="${BASE}-beta.$(( ${LAST:-0} + 1 ))"
             TAG="v${VERSION}"
             PRERELEASE=true
-            PREV=$(git tag --list 'v*' --sort=-version:refname | head -1 || true)
+            # versionsort.suffix: v1.1.0 doit se classer au-dessus de ses beta.
+            PREV=$(git -c versionsort.suffix=-beta tag --list 'v*' \
+                   --sort=-version:refname | sed -n '1p')
           fi
 
-          echo "VERSION=${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "TAG_NAME=${TAG}" >> "$GITHUB_OUTPUT"
-          echo "PRERELEASE=${PRERELEASE}" >> "$GITHUB_OUTPUT"
-          echo "PREV_TAG=${PREV}" >> "$GITHUB_OUTPUT"
+          {
+            echo "VERSION=${VERSION}"
+            echo "TAG_NAME=${TAG}"
+            echo "PRERELEASE=${PRERELEASE}"
+            echo "PREV_TAG=${PREV}"
+          } >> "$GITHUB_OUTPUT"
           echo "Version a publier: ${VERSION} (prerelease=${PRERELEASE})"
 
       - name: Sync manifest version in the build
@@ -289,7 +307,7 @@ jobs:
             -x '*__pycache__*' -x '*.pyc'
 
           echo "Contenu de l'archive HACS :"
-          unzip -l dist/calendrier_scolaire_quebecois.zip | head -20
+          unzip -l dist/calendrier_scolaire_quebecois.zip | sed -n '1,20p'
         env:
           VERSION: ${{ steps.version.outputs.VERSION }}
 
@@ -298,12 +316,13 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "${PREV_TAG}" ]]; then
-            COMMITS=$(git log --pretty=format:"%s" | head -30)
+            COMMITS=$(git log -30 --pretty=format:"%s")
           else
             COMMITS=$(git log "${PREV_TAG}..HEAD" --pretty=format:"%s")
           fi
 
           FEATS="" FIXES="" CI="" DOCS="" CHORES="" OTHER=""
+          NL=$'\n'
           while IFS= read -r line; do
             [[ -z "${line}" ]] && continue
             # Bruit exclu du changelog public: les commits de fusion generes par
@@ -311,29 +330,29 @@ jobs:
             # une plomberie de release sans interet pour l'utilisateur.
             case "${line}" in
               "Merge pull request "*|"Merge branch "*) continue ;;
-              chore:*bump*|chore:*version*) continue ;;
+              chore:*bump*|chore:*version*|bump:*) continue ;;
             esac
             case "${line}" in
-              feat*) FEATS="${FEATS}- ${line}\n" ;;
-              fix*)  FIXES="${FIXES}- ${line}\n" ;;
-              ci*)   CI="${CI}- ${line}\n" ;;
-              docs*) DOCS="${DOCS}- ${line}\n" ;;
-              chore*|refactor*|style*|perf*|test*) CHORES="${CHORES}- ${line}\n" ;;
-              *)     OTHER="${OTHER}- ${line}\n" ;;
+              feat*) FEATS+="- ${line}${NL}" ;;
+              fix*)  FIXES+="- ${line}${NL}" ;;
+              ci*)   CI+="- ${line}${NL}" ;;
+              docs*) DOCS+="- ${line}${NL}" ;;
+              chore*|build*|refactor*|style*|perf*|test*) CHORES+="- ${line}${NL}" ;;
+              *)     OTHER+="- ${line}${NL}" ;;
             esac
           done <<< "${COMMITS}"
 
           LOG=""
-          [[ -n "${FEATS}" ]]  && LOG="${LOG}## 🚀 Nouveautés\n${FEATS}\n"
-          [[ -n "${FIXES}" ]]  && LOG="${LOG}## 🐛 Corrections\n${FIXES}\n"
-          [[ -n "${DOCS}" ]]   && LOG="${LOG}## 📝 Documentation\n${DOCS}\n"
-          [[ -n "${CI}" ]]     && LOG="${LOG}## 📦 Intégration continue\n${CI}\n"
-          [[ -n "${CHORES}" ]] && LOG="${LOG}## 🧹 Maintenance\n${CHORES}\n"
-          [[ -n "${OTHER}" ]]  && LOG="${LOG}## 📌 Autres\n${OTHER}\n"
+          [[ -n "${FEATS}" ]]  && LOG+="## 🚀 Nouveautés${NL}${FEATS}${NL}"
+          [[ -n "${FIXES}" ]]  && LOG+="## 🐛 Corrections${NL}${FIXES}${NL}"
+          [[ -n "${DOCS}" ]]   && LOG+="## 📝 Documentation${NL}${DOCS}${NL}"
+          [[ -n "${CI}" ]]     && LOG+="## 📦 Intégration continue${NL}${CI}${NL}"
+          [[ -n "${CHORES}" ]] && LOG+="## 🧹 Maintenance${NL}${CHORES}${NL}"
+          [[ -n "${OTHER}" ]]  && LOG+="## 📌 Autres${NL}${OTHER}${NL}"
 
           {
             echo "CHANGELOG<<CHANGELOG_EOF"
-            echo -e "${LOG}"
+            printf '%s\n' "${LOG}"
             echo "CHANGELOG_EOF"
           } >> "$GITHUB_OUTPUT"
 
@@ -352,7 +371,7 @@ jobs:
           SERVER: ${{ github.server_url }}
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: ${{ steps.version.outputs.TAG_NAME }}
           target_commitish: ${{ github.sha }}

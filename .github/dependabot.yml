@@ -1,0 +1,25 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    commit-message:
+      prefix: "ci"
+      include: "scope"
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 14
+  - package-ecosystem: pip
+    directory: /
+    commit-message:
+      prefix: "build"
+      include: "scope"
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 14
+    # Dependances d'execution: a changer a la main, en meme temps que la cle
+    # "requirements" de manifest.json.
+    ignore:
+      - dependency-name: pdfplumber
+      - dependency-name: icalendar
