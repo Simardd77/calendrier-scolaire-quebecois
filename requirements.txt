@@ -33,7 +33,7 @@ pytest-cov
 # nouvelle version de black, flake8 ou mypy peut changer ses regles et casser
 # le build sans qu'une ligne du projet n'ait bouge. Mettre a jour ces versions
 # est alors un choix explicite, fait dans une PR dediee.
-black==26.10.1
+black==26.12.0
 flake8==7.4.1
 mypy==2.4.0
 actionlint-py==1.7.12.25
