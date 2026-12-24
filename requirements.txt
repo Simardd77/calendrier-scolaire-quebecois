@@ -34,6 +34,6 @@ pytest-cov
 # le build sans qu'une ligne du projet n'ait bouge. Mettre a jour ces versions
 # est alors un choix explicite, fait dans une PR dediee.
 black==26.10.1
-flake8==7.4.1
+flake8==7.5.0
 mypy==2.4.0
 actionlint-py==1.7.12.25
