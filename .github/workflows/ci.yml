@@ -86,10 +86,7 @@ jobs:
           python --version
           pip --version
           timeout 240 pip install -v -r requirements.txt > pip.log 2>&1 || true
-          grep -c . pip.log
-          grep -i 'Discarding' pip.log | sed 's/^.\{0,40\}//' | cut -c1-260 | sort | uniq -c | sort -rn | head -40
-          grep -i 'conflict\|inconsistent\|incompatible\|requires a different' pip.log | cut -c1-300 | head -30
-          tail -n 25 pip.log | cut -c1-260
+          grep -n 'Collecting\|Discarding\|INFO:\|ERROR\|WARNING' pip.log | grep -v 'Link requires' | sed -n '1,140p' | cut -c1-230
           exit 1
 
       - name: Lint with flake8
