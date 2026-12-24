@@ -10,7 +10,7 @@
 
 # --- Dependances d'execution -------------------------------------------------
 # A garder synchronisees avec la cle "requirements" de manifest.json.
-pdfplumber>=0.10.3
+pdfplumber>=0.10.3,<0.11.11
 icalendar>=5.0.11
 
 # Dependances facultatives de l'OCR. Elles exigent aussi les binaires systeme
