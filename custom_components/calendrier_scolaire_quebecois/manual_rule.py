@@ -15,7 +15,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone, tzinfo
-from typing import Any
+from typing import Any, cast
 
 from .const import CONF_MANUAL_EVENTS
 from .models import ManualEvent, build_manual_event_id, rule_days
@@ -154,7 +154,7 @@ def manual_event_from_calendar(
     start_time = end_time = None
     if isinstance(dtstart, datetime):
         local_start = dtstart.astimezone(tz)
-        local_end = dtend.astimezone(tz)
+        local_end = cast(datetime, dtend).astimezone(tz)
         if local_end.date() != local_start.date():
             raise ValueError(
                 "Un evenement avec heures doit commencer et finir le meme jour."
@@ -164,7 +164,7 @@ def manual_event_from_calendar(
         end_time = local_end.time().replace(second=0, microsecond=0)
     else:
         start_day = dtstart
-        if dtend - dtstart > timedelta(days=1):
+        if cast(date, dtend) - dtstart > timedelta(days=1):
             raise ValueError(
                 "Un evenement de plusieurs jours n'est pas pris en charge. Utilisez "
                 "une repetition hebdomadaire sur la plage voulue."

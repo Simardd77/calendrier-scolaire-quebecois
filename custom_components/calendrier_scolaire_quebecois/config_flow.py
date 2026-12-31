@@ -52,12 +52,15 @@ _LOGGER = logging.getLogger(__name__)
 
 # Champs du formulaire d'ajout de source, partages entre le flux de
 # configuration initial et le flux d'options.
-_SOURCE_FIELDS = {
+# Home Assistant installe probatio sous le nom "voluptuous" au demarrage: a
+# l'execution, vol.Schema est deja un schema probatio. mypy voit encore les
+# vraies classes voluptuous, d'ou les "type: ignore[arg-type]" ci-dessous.
+_SOURCE_FIELDS: dict[Any, Any] = {
     vol.Optional("source_url", default=""): cv.string,
     vol.Optional("source_type", default=SOURCE_TYPE_DIRECT_URL): vol.In(SOURCE_TYPES),
 }
 
-_SETTINGS_FIELDS = {
+_SETTINGS_FIELDS: dict[Any, Any] = {
     vol.Optional(CONF_REFRESH_INTERVAL, default=DEFAULT_REFRESH_INTERVAL): vol.All(
         vol.Coerce(int), vol.Range(min=MIN_REFRESH_INTERVAL, max=MAX_REFRESH_INTERVAL)
     ),
@@ -144,7 +147,9 @@ class CalendrierScolaireQuebecoisConfigFlow(ConfigFlow, domain=DOMAIN):
             }
         )
 
-        return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
+        return self.async_show_form(
+            step_id="user", data_schema=schema, errors=errors  # type: ignore[arg-type]
+        )
 
     @staticmethod
     def async_get_options_flow(config_entry) -> OptionsFlow:  # noqa: ANN001
@@ -213,7 +218,7 @@ class CalendrierScolaireQuebecoisOptionsFlow(OptionsFlow):
 
         return self.async_show_form(
             step_id="feed",
-            data_schema=vol.Schema(
+            data_schema=vol.Schema(  # type: ignore[arg-type]
                 {vol.Optional("rotate_secret", default=False): cv.boolean}
             ),
             description_placeholders={"url": self._feed_url()},
@@ -277,7 +282,9 @@ class CalendrierScolaireQuebecoisOptionsFlow(OptionsFlow):
             }
         )
 
-        return self.async_show_form(step_id="settings", data_schema=schema)
+        return self.async_show_form(
+            step_id="settings", data_schema=schema  # type: ignore[arg-type]
+        )
 
     async def async_step_add_source(
         self, user_input: dict[str, Any] | None = None
@@ -334,7 +341,9 @@ class CalendrierScolaireQuebecoisOptionsFlow(OptionsFlow):
         )
 
         return self.async_show_form(
-            step_id="add_source", data_schema=schema, errors=errors
+            step_id="add_source",
+            data_schema=schema,  # type: ignore[arg-type]
+            errors=errors,
         )
 
     async def async_step_remove_source(
@@ -368,7 +377,9 @@ class CalendrierScolaireQuebecoisOptionsFlow(OptionsFlow):
             {vol.Required("sources", default=[]): cv.multi_select(choices)}
         )
 
-        return self.async_show_form(step_id="remove_source", data_schema=schema)
+        return self.async_show_form(
+            step_id="remove_source", data_schema=schema  # type: ignore[arg-type]
+        )
 
     async def async_step_add_manual_event(
         self, user_input: dict[str, Any] | None = None
@@ -385,8 +396,8 @@ class CalendrierScolaireQuebecoisOptionsFlow(OptionsFlow):
         if user_input is not None:
             rule, error = _build_manual_rule(user_input)
             events = self._manual_events
-            if error:
-                errors["base"] = error
+            if rule is None or error:
+                errors["base"] = error or "manual_event_invalid"
             elif any(item.get("id") == rule.event_id for item in events):
                 errors["base"] = "manual_event_exists"
             else:
@@ -395,7 +406,8 @@ class CalendrierScolaireQuebecoisOptionsFlow(OptionsFlow):
         return self.async_show_form(
             step_id="add_manual_event",
             data_schema=self.add_suggested_values_to_schema(
-                _MANUAL_EVENT_SCHEMA, user_input
+                _MANUAL_EVENT_SCHEMA,  # type: ignore[arg-type]
+                user_input,
             ),
             errors=errors,
         )
@@ -436,7 +448,9 @@ class CalendrierScolaireQuebecoisOptionsFlow(OptionsFlow):
                 )
             }
         )
-        return self.async_show_form(step_id="edit_manual_event", data_schema=schema)
+        return self.async_show_form(
+            step_id="edit_manual_event", data_schema=schema  # type: ignore[arg-type]
+        )
 
     async def async_step_update_manual_event(
         self, user_input: dict[str, Any] | None = None
@@ -463,8 +477,8 @@ class CalendrierScolaireQuebecoisOptionsFlow(OptionsFlow):
         errors: dict[str, str] = {}
         if user_input is not None:
             rule, error = _build_manual_rule(user_input)
-            if error:
-                errors["base"] = error
+            if rule is None or error:
+                errors["base"] = error or "manual_event_invalid"
             elif any(
                 item.get("id") == rule.event_id and item is not current
                 for item in events
@@ -480,7 +494,8 @@ class CalendrierScolaireQuebecoisOptionsFlow(OptionsFlow):
         return self.async_show_form(
             step_id="update_manual_event",
             data_schema=self.add_suggested_values_to_schema(
-                _MANUAL_EVENT_SCHEMA, suggested
+                _MANUAL_EVENT_SCHEMA,  # type: ignore[arg-type]
+                suggested,
             ),
             errors=errors,
         )
@@ -512,7 +527,9 @@ class CalendrierScolaireQuebecoisOptionsFlow(OptionsFlow):
         schema = vol.Schema(
             {vol.Required("manual_events", default=[]): cv.multi_select(choices)}
         )
-        return self.async_show_form(step_id="remove_manual_event", data_schema=schema)
+        return self.async_show_form(
+            step_id="remove_manual_event", data_schema=schema  # type: ignore[arg-type]
+        )
 
     # --- Utilitaires ---------------------------------------------------------
 

@@ -358,7 +358,11 @@ class ManualEvent:
             raise ValueError(
                 "start_time et end_time doivent etre fournis ensemble ou pas du tout"
             )
-        if has_start and self.end_time <= self.start_time:
+        if (
+            self.start_time is not None
+            and self.end_time is not None
+            and self.end_time <= self.start_time
+        ):
             raise ValueError("end_time doit etre strictement posterieur a start_time")
 
     @property
@@ -385,7 +389,7 @@ class ManualEvent:
             MANUAL_KEY_WEEKDAYS: list(self.weekdays),
             MANUAL_KEY_SKIP_CLOSURES: self.skip_closures,
         }
-        if self.start_time is not None:
+        if self.start_time is not None and self.end_time is not None:
             data[MANUAL_KEY_START_TIME] = self.start_time.strftime("%H:%M")
             data[MANUAL_KEY_END_TIME] = self.end_time.strftime("%H:%M")
         if self.excluded_dates:
@@ -725,6 +729,9 @@ def _build_manual_occurrence(
         start: date | datetime = day
         end: date | datetime = day + timedelta(days=1)
     else:
+        # Une regle qui n'est pas sur la journee entiere a toujours ses deux
+        # heures: ManualEvent le verifie a sa creation.
+        assert rule.start_time is not None and rule.end_time is not None
         start = datetime.combine(day, rule.start_time, tzinfo=tz)
         end = datetime.combine(day, rule.end_time, tzinfo=tz)
 

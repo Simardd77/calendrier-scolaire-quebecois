@@ -542,40 +542,46 @@ def _async_register_services(hass: HomeAssistant) -> None:
         )
         _LOGGER.info("Evenement manuel '%s' retire de '%s'", event_id, entry.title)
 
+    # Home Assistant installe probatio sous le nom "voluptuous" au demarrage: a
+    # l'execution, vol.Schema est deja un schema probatio. mypy voit encore les
+    # vraies classes voluptuous, d'ou les "type: ignore[arg-type]" ci-dessous.
     hass.services.async_register(
-        DOMAIN, SERVICE_ADD_SOURCE, handle_add_source, schema=SERVICE_ADD_SOURCE_SCHEMA
+        DOMAIN,
+        SERVICE_ADD_SOURCE,
+        handle_add_source,
+        schema=SERVICE_ADD_SOURCE_SCHEMA,  # type: ignore[arg-type]
     )
     hass.services.async_register(
         DOMAIN,
         SERVICE_REMOVE_SOURCE,
         handle_remove_source,
-        schema=SERVICE_REMOVE_SOURCE_SCHEMA,
+        schema=SERVICE_REMOVE_SOURCE_SCHEMA,  # type: ignore[arg-type]
     )
     hass.services.async_register(
         DOMAIN,
         SERVICE_REFRESH_CALENDAR,
         handle_refresh_calendar,
-        schema=SERVICE_REFRESH_CALENDAR_SCHEMA,
+        schema=SERVICE_REFRESH_CALENDAR_SCHEMA,  # type: ignore[arg-type]
     )
     hass.services.async_register(
         DOMAIN,
         SERVICE_PARSE_PDF,
         handle_parse_pdf,
-        schema=SERVICE_PARSE_PDF_SCHEMA,
+        schema=SERVICE_PARSE_PDF_SCHEMA,  # type: ignore[arg-type]
         supports_response=SupportsResponse.OPTIONAL,
     )
     hass.services.async_register(
         DOMAIN,
         SERVICE_ADD_MANUAL_EVENT,
         handle_add_manual_event,
-        schema=SERVICE_ADD_MANUAL_EVENT_SCHEMA,
+        schema=SERVICE_ADD_MANUAL_EVENT_SCHEMA,  # type: ignore[arg-type]
         supports_response=SupportsResponse.OPTIONAL,
     )
     hass.services.async_register(
         DOMAIN,
         SERVICE_REMOVE_MANUAL_EVENT,
         handle_remove_manual_event,
-        schema=SERVICE_REMOVE_MANUAL_EVENT_SCHEMA,
+        schema=SERVICE_REMOVE_MANUAL_EVENT_SCHEMA,  # type: ignore[arg-type]
     )
 
     _LOGGER.debug("Services du domaine %s enregistres", DOMAIN)
