@@ -162,9 +162,6 @@ jobs:
           fi
           pip install mypy "pdfplumber>=0.10.3,<0.11.11" "icalendar>=5.0.11"
       - name: Type check against this Home Assistant version
-        # Informatif pour l'instant: les premiers runs montrent le nombre de
-        # constats. Retirer continue-on-error quand il sera a zero.
-        continue-on-error: true
         run: mypy custom_components/calendrier_scolaire_quebecois/ --ignore-missing-imports
       - name: Import check
         run: |
