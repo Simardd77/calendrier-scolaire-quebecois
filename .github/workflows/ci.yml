@@ -129,6 +129,58 @@ jobs:
       - name: Hassfest validation
         uses: home-assistant/actions/hassfest@master
 
+  compatibility:
+    name: Compatibility (HA ${{ matrix.ha-version }})
+    # Avertissement seulement: il n'est pas dans le "needs" du job release. Les
+    # tests chargent le code pur sans Home Assistant, donc un changement de
+    # l'API de HA ne serait vu que par les utilisateurs. "beta" montre ce que
+    # la prochaine version mensuelle va casser; un echec n'y rend jamais le
+    # run rouge.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: ${{ matrix.ha-version == 'beta' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        ha-version: [stable, beta]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+      - name: Install Home Assistant
+        # pdfplumber et icalendar sont les "requirements" de manifest.json:
+        # Home Assistant les installe chez l'utilisateur, pas ici.
+        run: |
+          python -m pip install --upgrade pip
+          if [ "${{ matrix.ha-version }}" = "beta" ]; then
+            pip install --pre homeassistant
+          else
+            pip install homeassistant
+          fi
+          pip install mypy "pdfplumber>=0.10.3,<0.11.11" "icalendar>=5.0.11"
+      - name: Type check against this Home Assistant version
+        # Informatif pour l'instant: les premiers runs montrent le nombre de
+        # constats. Retirer continue-on-error quand il sera a zero.
+        continue-on-error: true
+        run: mypy custom_components/calendrier_scolaire_quebecois/ --ignore-missing-imports
+      - name: Import check
+        run: |
+          python - <<'PY'
+          import importlib
+          import pkgutil
+
+          import custom_components.calendrier_scolaire_quebecois as pkg
+
+          for module in pkgutil.walk_packages(pkg.__path__, pkg.__name__ + "."):
+              importlib.import_module(module.name)
+              print("ok", module.name)
+          PY
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+
   # Decide si le push sur main doit publier une beta. Une beta n'est utile que
   # pour un changement visible pour l'utilisateur: la PR fusionnee doit venir
   # d'une branche feat/ ou fix/.
