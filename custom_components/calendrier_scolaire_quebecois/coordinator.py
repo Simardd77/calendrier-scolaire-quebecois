@@ -7,6 +7,7 @@ import copy
 import logging
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, tzinfo
+from typing import Any
 from pathlib import Path
 
 from homeassistant.config_entries import ConfigEntry
@@ -556,7 +557,7 @@ class SchoolCalendarCoordinator(DataUpdateCoordinator[CalendarData]):
         self._settings = self._settings_of(entry)
 
     @staticmethod
-    def _read_option(entry: ConfigEntry, key: str, default: object) -> object:
+    def _read_option(entry: ConfigEntry, key: str, default: Any) -> Any:
         """Lit une valeur dans les options, avec repli sur les donnees.
 
         Les entrees creees avant la migration conservent leurs reglages dans

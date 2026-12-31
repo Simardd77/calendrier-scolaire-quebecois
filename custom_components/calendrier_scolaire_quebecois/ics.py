@@ -22,6 +22,7 @@ d'Apple, et sont la source des erreurs les plus courantes:
 from __future__ import annotations
 
 from datetime import date, datetime, timezone, tzinfo
+from typing import cast
 
 from .models import SchoolEvent
 
@@ -138,12 +139,15 @@ def _event_lines(
         # l'utilisateur comme occupe.
         lines.append("TRANSP:TRANSPARENT")
     else:
+        # Hors journee entiere, le debut et la fin sont des datetime.
+        start = cast(datetime, event.start)
+        end = cast(datetime, event.end)
         if tz is None:
-            lines.append(f"DTSTART:{_format_datetime(event.start)}")
-            lines.append(f"DTEND:{_format_datetime(event.end)}")
+            lines.append(f"DTSTART:{_format_datetime(start)}")
+            lines.append(f"DTEND:{_format_datetime(end)}")
         else:
-            lines.append(f"DTSTART:{_format_local_datetime(event.start, tz)}")
-            lines.append(f"DTEND:{_format_local_datetime(event.end, tz)}")
+            lines.append(f"DTSTART:{_format_local_datetime(start, tz)}")
+            lines.append(f"DTEND:{_format_local_datetime(end, tz)}")
 
     lines.append(f"SUMMARY:{escape_text(event.summary)}")
     lines.append(f"CATEGORIES:{escape_text(event.category.value)}")
